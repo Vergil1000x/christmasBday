@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Note for You</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-top: #030408;
+      --bg-mid: #060911;
+      --bg-bottom: #0b101c;
+      --ink: rgba(242, 246, 255, 0.94);
+      --ink-muted: rgba(214, 224, 244, 0.56);
+      --glass-bg: rgba(255, 255, 255, 0.035);
+      --glass-bg-hover: rgba(255, 255, 255, 0.075);
+      --glass-border: rgba(220, 232, 255, 0.16);
+      --modal-bg: rgba(7, 10, 18, 0.62);
+      --modal-border: rgba(220, 232, 255, 0.12);
+      --shadow-soft: 0 32px 90px rgba(0, 0, 0, 0.72);
+      --accent-glow: rgba(205, 224, 255, 0.18);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(175deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bottom) 100%);
+      color: var(--ink);
+      font-family: "Helvetica Neue", "Avenir Next", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Ethereal drifting mist */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -12%;
+      background:
+        radial-gradient(ellipse 46% 38% at 50% 46%, rgba(176, 198, 240, 0.075) 0%, rgba(176, 198, 240, 0) 68%),
+        radial-gradient(ellipse 52% 40% at 30% 72%, rgba(138, 152, 212, 0.045) 0%, rgba(138, 152, 212, 0) 65%),
+        radial-gradient(ellipse 48% 36% at 74% 32%, rgba(190, 215, 248, 0.04) 0%, rgba(190, 215, 248, 0) 62%);
+      pointer-events: none;
+      z-index: 0;
+      animation: etherealDrift 18s ease-in-out infinite alternate;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.48) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes etherealDrift {
+      0% {
+        transform: translate3d(-1.5%, -1%, 0) scale(1);
+        opacity: 0.85;
+      }
+      100% {
+        transform: translate3d(1.5%, 1.2%, 0) scale(1.06);
+        opacity: 1;
+      }
+    }
+
+    /* Soft snowfall canvas */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Centered stage with a single button */
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .trigger-btn {
+      position: relative;
+      appearance: none;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 300;
+      letter-spacing: 0.22em;
+      text-transform: lowercase;
+      padding: 16px 40px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow:
+        0 12px 40px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 0 0 0 rgba(210, 226, 255, 0.06);
+      transition:
+        transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 280ms ease,
+        border-color 280ms ease,
+        box-shadow 360ms ease,
+        opacity 320ms ease;
+      animation: softPulse 5.2s ease-in-out infinite;
+      outline: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .trigger-btn:hover {
+      background: var(--glass-bg-hover);
+      border-color: rgba(226, 238, 255, 0.34);
+      transform: translateY(-2px);
+      box-shadow:
+        0 18px 48px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 0 38px var(--accent-glow);
+    }
+
+    .trigger-btn:active {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .trigger-btn:focus-visible {
+      border-color: rgba(255, 255, 255, 0.55);
+      box-shadow:
+        0 0 0 3px rgba(226, 239, 255, 0.25),
+        0 14px 36px rgba(4, 10, 20, 0.36);
+    }
+
+    .trigger-btn.is-hidden {
+      opacity: 0;
+      transform: scale(0.96);
+      pointer-events: none;
+    }
+
+    @keyframes softPulse {
+      0%, 100% {
+        box-shadow:
+          0 12px 40px rgba(0, 0, 0, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08),
+          0 0 20px rgba(190, 214, 255, 0.04);
+      }
+      50% {
+        box-shadow:
+          0 14px 44px rgba(0, 0, 0, 0.5),
+          inset 0 1px 0 rgba(255, 255, 255, 0.12),
+          0 0 36px rgba(190, 214, 255, 0.12);
+      }
+    }
+
+    /* Popup backdrop */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(1, 2, 6, 0.54);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 380ms ease, visibility 380ms ease;
+    }
+
+    .overlay.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Popup card */
+    .modal {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      padding: 48px 36px 36px;
+      border-radius: 26px;
+      background: var(--modal-bg);
+      border: 1px solid var(--modal-border);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      box-shadow:
+        var(--shadow-soft),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 0 60px rgba(175, 200, 245, 0.05);
+      text-align: center;
+      transform: translateY(14px) scale(0.97);
+      opacity: 0;
+      transition:
+        transform 440ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 380ms ease;
+    }
+
+    .overlay.is-open .modal {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 1.35rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color 200ms ease, color 200ms ease;
+      outline: none;
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--ink);
+    }
+
+    .close-btn:focus-visible {
+      box-shadow: 0 0 0 2px rgba(226, 239, 255, 0.35);
+      color: var(--ink);
+    }
+
+    .snowflake-mark {
+      display: inline-block;
+      margin-bottom: 22px;
+      font-size: 0.95rem;
+      color: rgba(226, 239, 255, 0.52);
+      letter-spacing: 0.25em;
+      user-select: none;
+    }
+
+    .message-text {
+      font-family: "Helvetica Neue", "Avenir Next", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: clamp(1.06rem, 2.7vw, 1.24rem);
+      font-weight: 200;
+      line-height: 1.8;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      text-shadow: 0 0 24px rgba(210, 226, 255, 0.14);
+      min-height: 4.8em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 320ms ease, transform 320ms ease;
+    }
+
+    .message-text.is-fading {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+
+    .actions {
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .another-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 300;
+      letter-spacing: 0.16em;
+      text-transform: lowercase;
+      padding: 9px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition:
+        background-color 220ms ease,
+        color 220ms ease,
+        border-color 220ms ease,
+        transform 180ms ease;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .another-btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.26);
+      color: var(--ink);
+    }
+
+    .another-btn:active {
+      transform: scale(0.97);
+    }
+
+    .another-btn:focus-visible {
+      box-shadow: 0 0 0 2px rgba(226, 239, 255, 0.35);
+      color: var(--ink);
+    }
+
+    @media (max-width: 480px) {
+      .modal {
+        padding: 44px 26px 30px;
+        border-radius: 22px;
+      }
+
+      .trigger-btn {
+        padding: 15px 32px;
+        font-size: 0.95rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .trigger-btn,
+      body::before {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <main class="stage">
+    <button
+      id="open-btn"
+      class="trigger-btn"
+      type="button"
+      aria-haspopup="dialog"
+      aria-controls="note-overlay"
+    >
+      A note for you
+    </button>
+  </main>
+
+  <div
+    id="note-overlay"
+    class="overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="note-message"
+    aria-hidden="true"
+  >
+    <div class="modal" role="document">
+      <button
+        id="close-btn"
+        class="close-btn"
+        type="button"
+        aria-label="Close message"
+      >
+        &times;
+      </button>
+
+      <div class="snowflake-mark" aria-hidden="true">&lowast;</div>
+
+      <p id="note-message" class="message-text"></p>
+
+      <div class="actions">
+        <button id="another-btn" class="another-btn" type="button">
+          Another note
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const NOTES = [
+        "You make ordinary days feel lighter just by showing up as yourself.",
+        "Even on the quiet days when you doubt it, you are doing better than you think.",
+        "The kindness you give without expecting anything back leaves a real mark on people.",
+        "You have survived every difficult season that brought you here. That quiet strength matters.",
+        "There is a rare warmth in the way you notice things others rush past.",
+        "You don't have to be extraordinary every hour to be deeply worth knowing.",
+        "Someone out there still remembers a small moment you made easier for them.",
+        "Your pace is allowed to be gentle. Growing softly is still growing.",
+        "You bring a calm to the people around you that can't be copied or faked.",
+        "The care you put into things shows, even when nobody says it out loud.",
+        "You are allowed to take up space, rest deeply, and be proud of how far you've come.",
+        "Like fresh snow, you have a way of making loud things feel peaceful again.",
+        "What makes you different isn't something to fix—it's the reason people trust you.",
+        "You don't need to prove your worth today. It's already there.",
+        "Even your smallest efforts count more than the doubts that try to minimize them.",
+        "The world is genuinely gentler because you're in it."
+      ];
+
+      // Shuffle deck so notes don't repeat until all have been read
+      let queue = [];
+      let lastShown = "";
+
+      function refillQueue() {
+        queue = NOTES.slice();
+        for (let i = queue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = queue[i];
+          queue[i] = queue[j];
+          queue[j] = temp;
+        }
+        if (queue.length > 1 && queue[queue.length - 1] === lastShown) {
+          const temp = queue[queue.length - 1];
+          queue[queue.length - 1] = queue[0];
+          queue[0] = temp;
+        }
+      }
+
+      function nextNote() {
+        if (queue.length === 0) refillQueue();
+        const note = queue.pop();
+        lastShown = note;
+        return note;
+      }
+
+      // Soft snowfall canvas engine
+      const canvas = document.getElementById("snow-canvas");
+      const ctx = canvas.getContext("2d");
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let flakes = [];
+      let rafId = null;
+      let burstBoost = 0;
+
+      function createFlake(initialSpread) {
+        const depth = Math.random(); // 0 = far, 1 = close
+        const isCrystal = Math.random() < (0.30 + depth * 0.18);
+        const isGlowing = Math.random() < (isCrystal ? 0.58 : 0.26);
+        const radius = isCrystal ? (5.0 + depth * 8.2) : (0.75 + depth * 2.3);
+        const warmTint = Math.random() < 0.22;
+        const motionScale = reducedMotion ? 0.28 : 1;
+        return {
+          x: Math.random() * width,
+          y: initialSpread ? Math.random() * height : -20 - Math.random() * 48,
+          r: radius,
+          isCrystal: isCrystal,
+          variant: Math.floor(Math.random() * 3),
+          isGlowing: isGlowing,
+          warmTint: warmTint,
+          // 3D orientation & tumbling velocities
+          rotX: Math.random() * Math.PI * 2,
+          rotY: Math.random() * Math.PI * 2,
+          rotZ: Math.random() * Math.PI * 2,
+          spinX: (Math.random() - 0.5) * 0.022 * motionScale,
+          spinY: (Math.random() - 0.5) * 0.022 * motionScale,
+          spinZ: (Math.random() - 0.5) * 0.012 * motionScale,
+          swirlPhase: Math.random() * Math.PI * 2,
+          swirlSpeed: (0.004 + Math.random() * 0.008) * motionScale,
+          speedY: (0.16 + depth * 0.48) * (reducedMotion ? 0.35 : 1),
+          driftAmp: 0.32 + Math.random() * 0.72,
+          driftFreq: 0.003 + Math.random() * 0.006,
+          phase: Math.random() * Math.PI * 2,
+          twinklePhase: Math.random() * Math.PI * 2,
+          twinkleSpeed: 0.009 + Math.random() * 0.018,
+          wind: (Math.random() - 0.5) * 0.14,
+          alpha: isCrystal ? (0.28 + depth * 0.54) : (0.16 + depth * 0.5),
+          depth: depth
+        };
+      }
+
+      function drawCrystalShape(r, variant) {
+        ctx.beginPath();
+        for (let arm = 0; arm < 6; arm++) {
+          ctx.save();
+          ctx.rotate((arm * Math.PI) / 3);
+
+          // Main radial axis
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -r);
+
+          if (variant === 0) {
+            // Classic dendritic crystal with two pairs of symmetric branches
+            const b1 = r * 0.42;
+            const b1Len = r * 0.28;
+            const b2 = r * 0.72;
+            const b2Len = r * 0.21;
+            ctx.moveTo(0, -b1);
+            ctx.lineTo(-b1Len * 0.72, -b1 - b1Len * 0.68);
+            ctx.moveTo(0, -b1);
+            ctx.lineTo(b1Len * 0.72, -b1 - b1Len * 0.68);
+
+            ctx.moveTo(0, -b2);
+            ctx.lineTo(-b2Len * 0.72, -b2 - b2Len * 0.68);
+            ctx.moveTo(0, -b2);
+            ctx.lineTo(b2Len * 0.72, -b2 - b2Len * 0.68);
+          } else if (variant === 1) {
+            // Slender star with crisp chevron tip & fine mid-barb
+            const m = r * 0.54;
+            const mLen = r * 0.26;
+            const t = r * 0.8;
+            const tLen = r * 0.16;
+            ctx.moveTo(0, -m);
+            ctx.lineTo(-mLen * 0.78, -m - mLen * 0.56);
+            ctx.moveTo(0, -m);
+            ctx.lineTo(mLen * 0.78, -m - mLen * 0.56);
+
+            ctx.moveTo(0, -t);
+            ctx.lineTo(-tLen * 0.7, -t - tLen * 0.6);
+            ctx.moveTo(0, -t);
+            ctx.lineTo(tLen * 0.7, -t - tLen * 0.6);
+          } else {
+            // Delicate geometric plate crystal with inner hexagon
+            const h = r * 0.34;
+            const nextX = h * Math.sin(Math.PI / 3);
+            const nextY = -h * Math.cos(Math.PI / 3);
+            ctx.moveTo(0, -h);
+            ctx.lineTo(nextX, nextY);
+
+            const b = r * 0.66;
+            const bLen = r * 0.22;
+            ctx.moveTo(0, -b);
+            ctx.lineTo(-bLen * 0.72, -b - bLen * 0.62);
+            ctx.moveTo(0, -b);
+            ctx.lineTo(bLen * 0.72, -b - bLen * 0.62);
+          }
+
+          ctx.restore();
+        }
+        ctx.stroke();
+      }
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + "px";
+        canvas.style.height = height + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const targetCount = Math.min(79, Math.max(31, Math.floor((width * height) / 18333)));
+        if (flakes.length === 0) {
+          for (let i = 0; i < targetCount; i++) {
+            flakes.push(createFlake(true));
+          }
+        } else if (flakes.length < targetCount) {
+          for (let i = flakes.length; i < targetCount; i++) {
+            flakes.push(createFlake(true));
+          }
+        } else if (flakes.length > targetCount) {
+          flakes.length = targetCount;
+        }
+      }
+
+      function drawSnow() {
+        ctx.clearRect(0, 0, width, height);
+
+        if (burstBoost > 0.001) {
+          burstBoost *= 0.96;
+        } else {
+          burstBoost = 0;
+        }
+
+        const speedMultiplier = 1 + burstBoost * 0.85;
+
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          f.phase += f.driftFreq;
+          f.swirlPhase += f.swirlSpeed * (1 + burstBoost * 0.6);
+          const tumbleBoost = 1 + burstBoost * 1.1;
+          f.rotX += f.spinX * tumbleBoost;
+          f.rotY += f.spinY * tumbleBoost;
+          f.rotZ += f.spinZ * tumbleBoost;
+
+          // Subtle 3D flutter coupling tilt to lateral glide
+          const flutterX = Math.sin(f.phase) * f.driftAmp * 0.45 + Math.cos(f.swirlPhase) * f.driftAmp * 0.28;
+          const flutterY = 0.85 + 0.15 * Math.sin(f.rotX);
+          f.y += f.speedY * speedMultiplier * flutterY;
+          f.x += (flutterX + f.wind) * (1 + burstBoost * 0.45);
+
+          const pad = f.isCrystal ? f.r + 14 : 12;
+          if (f.y > height + pad) {
+            f.y = -pad;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width + pad) f.x = -pad;
+          if (f.x < -pad) f.x = width + pad;
+
+          f.twinklePhase += f.twinkleSpeed;
+          const shimmer = f.isGlowing
+            ? 0.72 + 0.28 * Math.sin(f.twinklePhase)
+            : 0.82 + 0.18 * Math.sin(f.twinklePhase);
+          const a = Math.min(1, f.alpha * shimmer);
+          const coreRgb = f.warmTint ? "246, 244, 255" : "228, 240, 255";
+          const glowRgb = f.warmTint ? "220, 214, 255" : "186, 218, 255";
+
+          if (f.isCrystal) {
+            // 3D foreshortening via cos(rotX) and cos(rotY) with floor so crystals stay visible edge-on
+            const cosX = Math.cos(f.rotX);
+            const cosY = Math.cos(f.rotY);
+            const rawX = Math.abs(cosY);
+            const rawY = Math.abs(cosX);
+            const scaleX = (cosY < 0 ? -1 : 1) * (0.14 + rawX * 0.86);
+            const scaleY = (cosX < 0 ? -1 : 1) * (0.14 + rawY * 0.86);
+            // Catch a delicate light glint when a facet tilts past the viewer
+            const facing = rawX * rawY;
+            const edgeGlint = 1 - facing;
+            const crystalAlpha = Math.min(1, a * (0.82 + 0.32 * edgeGlint));
+
+            // Optional soft radial glow behind luminous crystals
+            if (f.isGlowing) {
+              const haloR = f.r * (1.95 + 0.45 * facing);
+              const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, haloR);
+              grad.addColorStop(0, "rgba(" + glowRgb + ", " + (crystalAlpha * (0.24 + 0.14 * edgeGlint)).toFixed(3) + ")");
+              grad.addColorStop(0.55, "rgba(" + glowRgb + ", " + (crystalAlpha * 0.08).toFixed(3) + ")");
+              grad.addColorStop(1, "rgba(" + glowRgb + ", 0)");
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(f.x, f.y, haloR, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            ctx.save();
+            ctx.translate(f.x, f.y);
+            ctx.rotate(f.rotZ);
+            ctx.scale(scaleX, scaleY);
+            ctx.strokeStyle = "rgba(" + coreRgb + ", " + crystalAlpha.toFixed(3) + ")";
+            ctx.lineWidth = Math.max(0.65, f.r * 0.09);
+            ctx.lineCap = "round";
+            if (f.isGlowing) {
+              ctx.shadowColor = "rgba(" + glowRgb + ", " + (crystalAlpha * 0.9).toFixed(3) + ")";
+              ctx.shadowBlur = f.r * (1.05 + 0.45 * edgeGlint);
+            }
+            drawCrystalShape(f.r, f.variant);
+            ctx.restore();
+          } else if (f.isGlowing || f.depth > 0.55) {
+            const halo = f.r * (f.isGlowing ? 4.4 : 2.5);
+            const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, halo);
+            grad.addColorStop(0, "rgba(" + coreRgb + ", " + a.toFixed(3) + ")");
+            grad.addColorStop(0.32, "rgba(" + glowRgb + ", " + (a * (f.isGlowing ? 0.42 : 0.26)).toFixed(3) + ")");
+            grad.addColorStop(1, "rgba(" + glowRgb + ", 0)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, halo, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = "rgba(" + coreRgb + ", " + a.toFixed(3) + ")";
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        rafId = window.requestAnimationFrame(drawSnow);
+      }
+
+      // Modal controls
+      const openBtn = document.getElementById("open-btn");
+      const overlay = document.getElementById("note-overlay");
+      const closeBtn = document.getElementById("close-btn");
+      const anotherBtn = document.getElementById("another-btn");
+      const messageEl = document.getElementById("note-message");
+
+      let fadeTimer = null;
+
+      function openModal() {
+        messageEl.textContent = nextNote();
+        overlay.classList.add("is-open");
+        overlay.setAttribute("aria-hidden", "false");
+        openBtn.classList.add("is-hidden");
+        burstBoost = reducedMotion ? 0 : 0.9;
+        window.setTimeout(function () {
+          closeBtn.focus();
+        }, 120);
+      }
+
+      function closeModal() {
+        overlay.classList.remove("is-open");
+        overlay.setAttribute("aria-hidden", "true");
+        openBtn.classList.remove("is-hidden");
+        openBtn.focus();
+      }
+
+      function showAnotherNote() {
+        if (fadeTimer) window.clearTimeout(fadeTimer);
+        messageEl.classList.add("is-fading");
+        burstBoost = reducedMotion ? 0 : 0.55;
+        fadeTimer = window.setTimeout(function () {
+          messageEl.textContent = nextNote();
+          messageEl.classList.remove("is-fading");
+        }, 230);
+      }
+
+      openBtn.addEventListener("click", openModal);
+      closeBtn.addEventListener("click", closeModal);
+      anotherBtn.addEventListener("click", showAnotherNote);
+
+      overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) {
+          closeModal();
+        }
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && overlay.classList.contains("is-open")) {
+          closeModal();
+        }
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+
+      window.addEventListener("load", function () {
+        if (rafId) window.cancelAnimationFrame(rafId);
+        resizeCanvas();
+        drawSnow();
+      });
+
+      // Fallback init in case load already fired
+      resizeCanvas();
+      if (rafId) window.cancelAnimationFrame(rafId);
+      drawSnow();
+    })();
+  </script>
+</body>
+</html>
